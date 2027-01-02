@@ -98,7 +98,7 @@ function update(dt){
  for(const f of foes){
   const d=Math.hypot(P.x-f.x,P.y-f.y);f.t-=dt;f.hit-=dt;
   if(d>700)continue;
-  if(d<(f.king2?420:f.big?300:170)){f.dx=(P.x-f.x)/(d||1);f.dy=(P.y-f.y)/(d||1)}else if(f.t<0){f.t=1+Math.random()*2;f.dx=Math.random()*2-1;f.dy=Math.random()*2-1}
+  if(d<(inside?420:f.king2?420:f.big?300:170)){f.dx=(P.x-f.x)/(d||1);f.dy=(P.y-f.y)/(d||1)}else if(f.t<0){f.t=1+Math.random()*2;f.dx=Math.random()*2-1;f.dy=Math.random()*2-1}
   if(f.hit<0)move(f,f.dx*(f.sp||(f.big?80:60))*dt,f.dy*(f.sp||(f.big?80:60))*dt,Math.min(f.r-2,14));
   if(d<f.r+10&&hurt<0&&!safe(P.x,P.y)){if(!blocked(f))hp--;hurt=1.2;hud();if(hp<=0){hp=maxHp;if(inside)leave();P.x=8*T;P.y=37*T;hud();die()}}
  }
@@ -745,7 +745,7 @@ drawHorse=()=>{const x=P.x,y=P.y,anda=jx||jy||keys.ArrowLeft||keys.ArrowRight||k
    forma('#b8303a',()=>g.roundRect(-14,-8,28,14,4));forma(crina,()=>{g.moveTo(-5,8);g.quadraticCurveTo(-11+Math.sin(t)*4,28,0,30);g.quadraticCurveTo(11+Math.sin(t)*4,24,5,8)})}}
  g.restore()};
 // tremor de tela e versão
-const VERSAO='Versão 2.3 · 01/01/2027';
+const VERSAO='Versão 2.5 · 01/01/2027';
 let tremor=0,forca=0,vidaAntes=hp,chefesAntes=[],antesT=performance.now();
 const calmo=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tremer(f,ms){forca=calmo?0:f;tremor=.25;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
@@ -799,6 +799,23 @@ function backup(){const campo=(rot,ler)=>{const a=document.createElement('textar
   if(!certeza){certeza=true;r.textContent='Substituir a partida? Toque de novo';return}
   erasing=true;try{for(const k of CHAVES){if(d[k]!=null)localStorage.setItem(k,d[k]);else localStorage.removeItem(k)}location.reload()}catch(e){erasing=false;aviso.textContent='Não foi possível salvar neste navegador.'}},corpo);corpo.append(aviso)}
 bt('Backup',()=>abrir(backup),abas);abas.append(abas.querySelector('button:nth-last-child(2)'));
+// entradas livres e saída segura das masmorras
+for(const[x,y]of[...DG.map(d=>[d[0],d[1]]),...CAVES.map(v=>[v[0],v[1]]),[115,39]])for(let j=y-1;j<=y+6;j++)for(let i=x-4;i<=x+4;i++)if([1,12,13].includes(map[j]?.[i]))map[j][i]=0;
+function destravar(){if(free(P.x,P.y,10))return;for(let r=1;r<12;r++)for(let a=0;a<16;a++){const x=P.x+Math.cos(a*Math.PI/8)*r*16,y=P.y+Math.sin(a*Math.PI/8)*r*16;if(free(x,y,10)&&map[y/T|0][x/T|0]!=11){P.x=x;P.y=y;return}}}
+const _lv17=leave;leave=()=>{const porta=inside.castle?[inside.x/T|0,inside.y/T|0]:null;_lv17();if(porta){P.x=porta[0]*T+16;P.y=(porta[1]+1)*T+16}riding=false;face=[0,1];keys={};destravar()};
+const _up17=update;update=dt=>{destravar();_up17(dt)};
+// monstros: nunca presos em paredes, e contornam obstáculos
+const raioM=f=>Math.max(8,Math.min(f.r-2,14));
+function soltar(f){const r=raioM(f);if(free(f.x,f.y,r))return;for(let d=1;d<14;d++)for(let a=0;a<16;a++){const x=f.x+Math.cos(a*Math.PI/8)*d*12,y=f.y+Math.sin(a*Math.PI/8)*d*12;if(free(x,y,r)&&!safe(x,y)){f.x=x;f.y=y;return}}}
+if(dragon)dragon.sp=40;
+const _up18=update;update=dt=>{if(!talk)for(const f of foes)soltar(f);_up18(dt);if(talk)return;
+ for(const f of foes){if(Math.hypot(f.x-P.x,f.y-P.y)>700)continue;
+  if(f.desvio>0){f.desvio-=dt;move(f,f.lx*(f.sp||60)*dt,f.ly*(f.sp||60)*dt,raioM(f))}
+  if(f.px===undefined){f.px=f.x;f.py=f.y;f.tp=0}
+  if((f.tp+=dt)<.5)continue;
+  if(Math.hypot(f.x-f.px,f.y-f.py)<6&&!(f.desvio>0)){const s=f.sp||60,lados=[0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4).filter(a=>free(f.x+Math.cos(a)*10,f.y+Math.sin(a)*10,raioM(f)));
+   if(lados.length){const a=lados[Math.random()*lados.length|0];f.lx=Math.cos(a);f.ly=Math.sin(a);f.desvio=.7;f.t=.7;f.dx=f.lx;f.dy=f.ly}}
+  f.px=f.x;f.py=f.y;f.tp=0}};
 </script>
 </body>
 </html>
